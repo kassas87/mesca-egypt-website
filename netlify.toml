@@ -1,0 +1,34 @@
+[build]
+  publish = "."
+
+[[redirects]]
+  from = "/oes"
+  to = "/oes.html"
+  status = 200
+
+[[redirects]]
+  from = "/xrf"
+  to = "/xrf.html"
+  status = 200
+
+[[redirects]]
+  from = "/xrd"
+  to = "/xrd.html"
+  status = 200
+
+[[redirects]]
+  from = "/xps"
+  to = "/xps.html"
+  status = 200
+
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[headers]]
+  for = "/sitemap.xml"
+  [headers.values]
+    Content-Type = "application/xml"
