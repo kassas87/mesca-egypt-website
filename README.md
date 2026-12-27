@@ -30,7 +30,7 @@ The project preserves the production Formspree endpoint and fields, adds validat
 ### Hosting-side abuse protection
 
 - A documented Netlify code-based catch-all rate limit starts at 240 requests per minute per IP and domain (one project rule). This deliberately conservative threshold allows normal page assets and shared networks. Netlify's managed DDoS protections remain separate.
-- Confirm the rule was accepted in the Deploy Preview post-processing log; a successful build by itself does not prove that a rate limit was accepted. Check all canonical routes, assets and the custom 404 again. Monitor legitimate traffic before tuning the threshold. Do not perform high-volume tests against production.
+- Confirm the rule was accepted in the Deploy Preview post-processing log; a successful build by itself does not prove that a rate limit was accepted. Check all canonical routes, assets and the custom 404 again. The initial catch-all self-redirect returned HTTP 301 for missing URLs; the rule now explicitly uses the custom 404 page with non-forced routing to retain existing static files. Recheck the actual preview. Monitor legitimate traffic before tuning the threshold. Do not perform high-volume tests against production.
 - Netlify throttling does not apply to direct requests to the Formspree service; server-side Turnstile on the form is required separately. WAF is not enabled by this change.
 - DNS and company mail authentication changes are deferred to the owner's DNS/mail provider.
 

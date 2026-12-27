@@ -101,7 +101,9 @@
 # Per-client IP and hostname (supported on all Netlify plans).
 [[redirects]]
   from = "/*"
-  to = "/:splat"
+  to = "/404.html"
+  status = 404
+  force = false
   [redirects.rate_limit]
     window_limit = 240
     window_size = 60

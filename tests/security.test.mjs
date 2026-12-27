@@ -85,8 +85,8 @@ test('canonical pages, sitemap and clean routes remain consistent',()=>{
 
 
 test('site-wide Netlify abuse rule preserves routes and limits per IP and domain',()=> {
- const rule = config.match(/\[\[redirects\]\]\s+from = "\/\*"\s+to = "\/:splat"\s+\[redirects\.rate_limit\]\s+window_limit = (\d+)\s+window_size = (\d+)\s+aggregate_by = \["ip", "domain"\]/);
- assert.ok(rule, 'documented Netlify catch-all rate limit syntax');
+ const rule = config.match(/\[\[redirects\]\]\s+from = "\/\*"\s+to = "\/404\.html"\s+status = 404\s+force = false\s+\[redirects\.rate_limit\]\s+window_limit = (\d+)\s+window_size = (\d+)\s+aggregate_by = \["ip", "domain"\]/);
+ assert.ok(rule, 'non-forced custom 404 fallback with Netlify rate limit');
  assert.equal(Number(rule[1]), 240);
  assert.equal(Number(rule[2]), 60);
  assert.equal([...config.matchAll(/\[redirects\.rate_limit\]/g)].length,1);
