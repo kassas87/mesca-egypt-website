@@ -8,7 +8,7 @@ const root=resolve(fileURLToPath(new URL('..',import.meta.url)));
 const read=f=>readFileSync(join(root,f),'utf8');
 const config=read('netlify.toml');
 const pages=['index.html','oes.html','xrf.html','xrd.html','xps.html',
- 'services.html','applications.html','privacy.html','404.html',
+ 'services.html','applications.html','privacy.html','resources.html','wdxrf-vs-edxrf.html','xps-vs-xrd.html','instrument-buying-guide.html','ar.html','404.html',
  ...['oes','xrf','xrd','xps'].flatMap(dir=>readdirSync(join(root,dir)).filter(n=>n.endsWith('.html')).map(n=>dir+'/'+n))];
 
 test('restrictive browser security headers on all paths',()=>{
@@ -74,7 +74,7 @@ test('contact entry point is fixed; no code injection sinks or browser-side cred
 test('canonical pages, sitemap and clean routes remain consistent',()=>{
  const urls=[...read('sitemap.xml').matchAll(/<loc>https:\/\/mescaegypt\.com([^<]*)<\/loc>/g)].map(x=>x[1]||'/');
  const routes=[...config.matchAll(/from = "([^"]+)"\s+to = "([^"]+)"\s+status = 200/g)].map(x=>[x[1],x[2].slice(1)]);
- assert.equal(urls.length,19);
+ assert.equal(urls.length,24);
  assert.equal(new Set(urls).size,urls.length);
  assert.deepEqual(new Set(urls),new Set(['/ ',...routes.map(x=>x[0])].map(x=>x.trim())));
  for (const [url,file] of [['/','index.html'],...routes]) {

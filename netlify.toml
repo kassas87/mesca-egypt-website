@@ -93,6 +93,31 @@
   status = 200
 
 [[redirects]]
+  from = "/resources"
+  to = "/resources.html"
+  status = 200
+
+[[redirects]]
+  from = "/wdxrf-vs-edxrf"
+  to = "/wdxrf-vs-edxrf.html"
+  status = 200
+
+[[redirects]]
+  from = "/xps-vs-xrd"
+  to = "/xps-vs-xrd.html"
+  status = 200
+
+[[redirects]]
+  from = "/instrument-buying-guide"
+  to = "/instrument-buying-guide.html"
+  status = 200
+
+[[redirects]]
+  from = "/ar"
+  to = "/ar.html"
+  status = 200
+
+[[redirects]]
   from = "/contact"
   to = "/#contact"
   status = 301

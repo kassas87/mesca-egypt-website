@@ -13,7 +13,7 @@ if (stagingFormId && (!/^[a-z0-9]+$/.test(stagingFormId) || stagingFormId === li
   throw new Error('Staging form ID must be separate from the production form.');
 }
 const pages = ['index.html', 'oes.html', 'xrf.html', 'xrd.html', 'xps.html', 'services.html',
-  'applications.html', 'privacy.html', '404.html'];
+  'applications.html', 'privacy.html', 'resources.html', 'wdxrf-vs-edxrf.html', 'xps-vs-xrd.html', 'instrument-buying-guide.html', 'ar.html', '404.html'];
 for (const dir of ['oes', 'xrf', 'xrd', 'xps']) {
   for (const name of fs.readdirSync(path.join(root, dir))) {
     if (name.endsWith('.html')) pages.push(dir + '/' + name);
