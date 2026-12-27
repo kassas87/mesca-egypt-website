@@ -17,11 +17,19 @@ Run `node scripts/build.mjs` from the repository root. Requires Node.js; no pack
 
 **Assets restored:** All 16 required original website images are present. The four large laboratory photos were resized to web-friendly 1280-pixel maximum dimension and re-encoded without camera metadata; three image files originally encoded as PNG with a .jpg extension were converted to valid JPEG. No unrelated replacement images were used. Original owner archive remains unchanged. Production publishing remains on hold pending review.
 
-The project preserves the Formspree endpoint and existing contact form fields. The front end adds an explicit POST fallback, validation limits, a provider-supported honeypot, duplicate-submit prevention, and abort/timeout handling. Provider-side validation, anti-abuse settings, successful delivery and retention policy must be confirmed by the owner.
+The project preserves the production Formspree endpoint and fields, adds validation limits, a provider-supported honeypot, duplicate-submit prevention, and abort/timeout handling. Turnstile is integrated using the owner-provided **public site key**. Only the exact Cloudflare challenge origin is newly allowed for scripts and frames; the rest of the restrictive CSP is preserved. JavaScript is required for the verification token; visitors can contact MESCA by email if verification fails.
+
+### Isolated CAPTCHA testing and coordinated release
+
+- Netlify's production context retains the existing live contact form. All other build contexts use the separate MESCA Security Test form and clearly label submissions as tests. The build rejects a staging ID that matches the live form. Do not add secret keys to source code.
+- The site prevents requests without a current Turnstile token and resets verification after every request. Only Formspree's server-side CAPTCHA protection actually enforces the token against direct requests.
+- Enable Turnstile using the secret key **in the staging Formspree dashboard only** until the owner confirms a successful real test submission and that missing-token test submissions are rejected. Do not change the live form settings while the current locked deploy is in service.
+- Before releasing, coordinate the production deployment and the live Formspree CAPTCHA setting; check contact delivery immediately, and preserve a rollback plan for both site and Formspree settings. The secret is never committed.
+- Restrict-to-domain and provider-side spam settings should be reviewed separately, and do not affect the live form without approval.
 
 ## Tests
 
-Run `node --test tests/*.test.mjs` for mocked contact tests and defensive security regression checks (no messages or attack traffic sent). Run `node scripts/build.mjs --check-only` to validate the required assets. Netlify runs these tests before building. The real browser/deploy-preview, TLS and form delivery checks remain required.
+Run `node --test tests/*.test.mjs` for mocked contact tests and defensive security regression checks (no messages or attack traffic sent). Run `node scripts/build.mjs --check-only` to validate the required assets. Netlify runs these tests before building. The real Turnstile verification, server-side CAPTCHA enforcement, TLS/headers and form delivery checks remain required. Browser mocks are not a penetration test.
 
 ## Release checklist
 

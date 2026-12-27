@@ -22,7 +22,8 @@ test('restrictive browser security headers on all paths',()=>{
  assert.ok(policy);
  const directives=Object.fromEntries(policy.split(';').map(x=>x.trim().split(/\s+/,2)));
  assert.equal(directives['default-src'],"'self'");
- assert.equal(policy.match(/(?:^|;\s*)script-src\s+([^;]+)/)?.[1],"'self'");
+ assert.equal(policy.match(/(?:^|;\s*)script-src\s+([^;]+)/)?.[1],"'self' https://challenges.cloudflare.com");
+ assert.equal(policy.match(/(?:^|;\s*)frame-src\s+([^;]+)/)?.[1],"https://challenges.cloudflare.com");
  assert.equal(policy.match(/(?:^|;\s*)object-src\s+([^;]+)/)?.[1],"'none'");
  assert.equal(policy.match(/(?:^|;\s*)frame-ancestors\s+([^;]+)/)?.[1],"'none'");
  assert.equal(policy.match(/(?:^|;\s*)base-uri\s+([^;]+)/)?.[1],"'self'");
@@ -31,7 +32,7 @@ test('restrictive browser security headers on all paths',()=>{
  assert.match(policy,/upgrade-insecure-requests/);
 });
 
-test('all pages use only first-party executable scripts and safe external links',()=>{
+test('all pages use first-party scripts or the exact approved Turnstile script and safe external links',()=>{
  for (const f of pages) {
   const source=read(f);
   for (const m of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
@@ -39,7 +40,9 @@ test('all pages use only first-party executable scripts and safe external links'
     assert.doesNotThrow(()=>JSON.parse(m[2]),f+': JSON-LD');
    } else {
     const src=m[1].match(/src=["']([^"']+)["']/i)?.[1];
-    assert.match(src??'',/^\/assets\/[a-z0-9-]+\.js$/,f+': executable script source');
+    if (f==='index.html' && src==='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit') {
+      assert.match(m[1],/\bdefer\b/);
+    } else assert.match(src??'',/^\/assets\/[a-z0-9-]+\.js$/,f+': executable script source');
     assert.equal(m[2].trim(),'');
    }
   }
@@ -55,6 +58,12 @@ test('contact entry point is fixed; no code injection sinks or browser-side cred
  const form=read('index.html');
  assert.match(form,/<form[^>]*action="https:\/\/formspree\.io\/f\/[a-z0-9]+"[^>]*method="POST"/i);
  assert.match(form,/name="_gotcha"[^>]*hidden/);
+ assert.match(form,/id="turnstile-widget" data-sitekey="0x4[A-Za-z0-9_-]+"/);
+ assert.match(form,/id="form-submit-btn" disabled/);
+ assert.match(read('assets/contact.js'),/data\.set\('cf-turnstile-response', submissionToken\)/);
+ assert.match(read('scripts/build.mjs'),/const production = process\.env\.CONTEXT === 'production'/);
+ assert.match(read('scripts/build.mjs'),/stagingFormId === liveFormId/);
+ assert.match(read('scripts/build.mjs'),/const mode = stagingFormId \? 'test' : 'disabled'/);
  for (const f of ['assets/contact.js','assets/site.js']) {
   const source=read(f);
   assert.doesNotMatch(source,/\b(?:innerHTML|outerHTML|insertAdjacentHTML|eval)\b|new\s+Function\b|document\.write\b/);

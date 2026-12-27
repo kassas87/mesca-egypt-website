@@ -5,6 +5,13 @@ import {fileURLToPath} from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const allowMissing = process.argv.includes('--check-only');
+// A review deploy must never send submissions to MESCA's live form.
+const production = process.env.CONTEXT === 'production';
+const stagingFormId = 'mljnayal'; // Public Formspree staging form ID, not a CAPTCHA secret.
+const liveFormId = 'xlgkwojq';
+if (stagingFormId && (!/^[a-z0-9]+$/.test(stagingFormId) || stagingFormId === liveFormId)) {
+  throw new Error('Staging form ID must be separate from the production form.');
+}
 const pages = ['index.html', 'oes.html', 'xrf.html', 'xrd.html', 'xps.html', 'services.html',
   'applications.html', 'privacy.html', '404.html'];
 for (const dir of ['oes', 'xrf', 'xrd', 'xps']) {
@@ -49,6 +56,18 @@ fs.rmSync(dist, {recursive: true, force: true});
 for (const rel of required) {
   const destination = path.join(dist, rel);
   fs.mkdirSync(path.dirname(destination), {recursive: true});
-  fs.copyFileSync(path.join(root, rel), destination);
+  if (rel === 'index.html' && !production) {
+    let html = fs.readFileSync(path.join(root, rel), 'utf8');
+    const action = stagingFormId ? 'https://formspree.io/f/' + stagingFormId : '/#contact';
+    const mode = stagingFormId ? 'test' : 'disabled';
+    const source = 'action="https://formspree.io/f/' + liveFormId + '" method="POST" data-submissions="production"';
+    if (!html.includes(source)) throw new Error('Unexpected production contact form markup.');
+    html = html.replace(source, 'action="' + action + '" method="POST" data-submissions="' + mode + '"');
+    html = html.replace('id="test-form-notice" hidden', 'id="test-form-notice"');
+    html = html.replace('Thank you for contacting MESCA Egypt. Your inquiry was accepted by our contact form provider. Our team will get back to you as soon as possible.', 'Test submission accepted by the staging form. No production inquiry was submitted.');
+    fs.writeFileSync(destination, html);
+  } else {
+    fs.copyFileSync(path.join(root, rel), destination);
+  }
 }
 console.log('Built ' + pages.length + ' HTML pages and ' + (required.size - pages.length) + ' public assets into dist/.');
