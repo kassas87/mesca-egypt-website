@@ -1,5 +1,5 @@
 [build]
-  command = "node scripts/build.mjs"
+  command = "node --test tests/*.test.mjs && node scripts/build.mjs"
   publish = "dist"
 
 [[redirects]]
@@ -91,6 +91,11 @@
   from = "/privacy"
   to = "/privacy.html"
   status = 200
+
+[[redirects]]
+  from = "/contact"
+  to = "/#contact"
+  status = 301
 
 [[headers]]
   for = "/*"

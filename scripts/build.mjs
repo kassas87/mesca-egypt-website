@@ -13,7 +13,8 @@ for (const dir of ['oes', 'xrf', 'xrd', 'xps']) {
   }
 }
 const required = new Set([...pages, 'robots.txt', 'sitemap.xml', 'site.webmanifest',
-  'favicon-32x32.png', 'favicon.png', 'apple-touch-icon.png', 'assets/site.js', 'assets/contact.js']);
+  'favicon-32x32.png', 'favicon.png', 'favicon.ico', 'favicon-16x16.png',
+  'favicon-192x192.png', 'favicon-512x512.png', 'apple-touch-icon.png', 'assets/site.js', 'assets/contact.js']);
 for (const page of pages) {
   const source = fs.readFileSync(path.join(root, page), 'utf8');
   // Require images, social images, script and icon assets actually referenced by HTML.
@@ -21,7 +22,18 @@ for (const page of pages) {
     required.add(match[1]);
   }
 }
-const missing = [...required].filter(rel => !fs.existsSync(path.join(root, rel)) || !fs.statSync(path.join(root, rel)).isFile());
+// Accept only explicitly intended public paths inside the checkout; avoid following symlinks.
+const allowedPublicPath = /^(?:[a-z0-9-]+\.html|(?:oes|xrf|xrd|xps)\/[a-z0-9-]+\.html|(?:images|assets)\/[a-z0-9-]+\.(?:jpg|png|webp|js|css)|(?:favicon(?:-[0-9]+x[0-9]+)?\.(?:png|ico)|apple-touch-icon\.png|robots\.txt|sitemap\.xml|site\.webmanifest))$/;
+const invalid = [...required].filter(rel => !allowedPublicPath.test(rel));
+if (invalid.length) {
+  console.error('Invalid public asset paths: ' + invalid.join(', '));
+  process.exit(1);
+}
+const missing = [...required].filter(rel => {
+  const full = path.join(root, rel);
+  return !fs.existsSync(full) || !fs.lstatSync(full).isFile() ||
+    !fs.realpathSync(full).startsWith(fs.realpathSync(root) + path.sep);
+});
 if (missing.length) {
   console.error('Missing required website assets:\n' + missing.map(x => '  - ' + x).join('\n'));
   if (!allowMissing) {
