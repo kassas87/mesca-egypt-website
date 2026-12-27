@@ -1,5 +1,6 @@
 [build]
-  publish = "."
+  command = "node scripts/build.mjs"
+  publish = "dist"
 
 [[redirects]]
   from = "/oes"
@@ -21,12 +22,85 @@
   to = "/xps.html"
   status = 200
 
+[[redirects]]
+  from = "/oes/arl-ispark-plus"
+  to = "/oes/arl-ispark-plus.html"
+  status = 200
+
+[[redirects]]
+  from = "/oes/arl-easyspark"
+  to = "/oes/arl-easyspark.html"
+  status = 200
+
+[[redirects]]
+  from = "/xrf/arl-performx"
+  to = "/xrf/arl-performx.html"
+  status = 200
+
+[[redirects]]
+  from = "/xrf/arl-x900"
+  to = "/xrf/arl-x900.html"
+  status = 200
+
+[[redirects]]
+  from = "/xrf/arl-optimx"
+  to = "/xrf/arl-optimx.html"
+  status = 200
+
+[[redirects]]
+  from = "/xrf/arl-quantx"
+  to = "/xrf/arl-quantx.html"
+  status = 200
+
+[[redirects]]
+  from = "/xrd/arl-xtra-companion"
+  to = "/xrd/arl-xtra-companion.html"
+  status = 200
+
+[[redirects]]
+  from = "/xps/nexsa-g2"
+  to = "/xps/nexsa-g2.html"
+  status = 200
+
+[[redirects]]
+  from = "/xps/escalab-qxi"
+  to = "/xps/escalab-qxi.html"
+  status = 200
+
+[[redirects]]
+  from = "/xps/k-alpha"
+  to = "/xps/k-alpha.html"
+  status = 200
+
+[[redirects]]
+  from = "/xps/hypulse"
+  to = "/xps/hypulse.html"
+  status = 200
+
+[[redirects]]
+  from = "/services"
+  to = "/services.html"
+  status = 200
+
+[[redirects]]
+  from = "/applications"
+  to = "/applications.html"
+  status = 200
+
+[[redirects]]
+  from = "/privacy"
+  to = "/privacy.html"
+  status = 200
+
 [[headers]]
-  for = "/*.html"
+  for = "/*"
   [headers.values]
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Strict-Transport-Security = "max-age=86400"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://formspree.io; form-action 'self' https://formspree.io; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
 
 [[headers]]
   for = "/sitemap.xml"
