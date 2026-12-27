@@ -82,3 +82,14 @@ test('canonical pages, sitemap and clean routes remain consistent',()=>{
   assert.ok(read(file).includes('rel="canonical" href="https://mescaegypt.com'+url+'"'),file);
  }
 });
+
+
+test('site-wide Netlify abuse rule preserves routes and limits per IP and domain',()=> {
+ const rule = config.match(/\[\[redirects\]\]\s+from = "\/\*"\s+to = "\/:splat"\s+\[redirects\.rate_limit\]\s+window_limit = (\d+)\s+window_size = (\d+)\s+aggregate_by = \["ip", "domain"\]/);
+ assert.ok(rule, 'documented Netlify catch-all rate limit syntax');
+ assert.equal(Number(rule[1]), 240);
+ assert.equal(Number(rule[2]), 60);
+ assert.equal([...config.matchAll(/\[redirects\.rate_limit\]/g)].length,1);
+ const redirects = [...config.matchAll(/\[\[redirects\]\]/g)];
+ assert.equal(rule.index, redirects.at(-1).index, 'the catch-all must follow explicit redirects');
+});

@@ -27,6 +27,13 @@ The project preserves the production Formspree endpoint and fields, adds validat
 - Before releasing, coordinate the production deployment and the live Formspree CAPTCHA setting; check contact delivery immediately, and preserve a rollback plan for both site and Formspree settings. The secret is never committed.
 - Restrict-to-domain and provider-side spam settings should be reviewed separately, and do not affect the live form without approval.
 
+### Hosting-side abuse protection
+
+- A documented Netlify code-based catch-all rate limit starts at 240 requests per minute per IP and domain (one project rule). This deliberately conservative threshold allows normal page assets and shared networks. Netlify's managed DDoS protections remain separate.
+- Confirm the rule was accepted in the Deploy Preview post-processing log; a successful build by itself does not prove that a rate limit was accepted. Check all canonical routes, assets and the custom 404 again. Monitor legitimate traffic before tuning the threshold. Do not perform high-volume tests against production.
+- Netlify throttling does not apply to direct requests to the Formspree service; server-side Turnstile on the form is required separately. WAF is not enabled by this change.
+- DNS and company mail authentication changes are deferred to the owner's DNS/mail provider.
+
 ## Tests
 
 Run `node --test tests/*.test.mjs` for mocked contact tests and defensive security regression checks (no messages or attack traffic sent). Run `node scripts/build.mjs --check-only` to validate the required assets. Netlify runs these tests before building. The real Turnstile verification, server-side CAPTCHA enforcement, TLS/headers and form delivery checks remain required. Browser mocks are not a penetration test.

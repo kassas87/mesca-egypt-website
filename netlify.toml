@@ -97,6 +97,16 @@
   to = "/#contact"
   status = 301
 
+# Site-wide abuse throttling; preserve specific route rewrites above this rule.
+# Per-client IP and hostname (supported on all Netlify plans).
+[[redirects]]
+  from = "/*"
+  to = "/:splat"
+  [redirects.rate_limit]
+    window_limit = 240
+    window_size = 60
+    aggregate_by = ["ip", "domain"]
+
 [[headers]]
   for = "/*"
   [headers.values]
