@@ -1,0 +1,71 @@
+import {readFileSync, existsSync} from 'node:fs';
+import {resolve,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const read=path=>readFileSync(resolve(root,path),'utf8');
+const urls=[...read('sitemap.xml').matchAll(/<loc>https:\/\/mescaegypt\.com([^<]*)<\/loc>/g)].map(m=>m[1]||'/');
+const paths=new Map(urls.map(url=>[url,url==='/'?'index.html':url.slice(1)+'.html']));
+paths.set('/404','404.html');
+
+test('every indexable page has unique title and description, canonical, social preview and one H1',()=>{
+ const titles=new Set(),descriptions=new Set();
+ for(const [url,path] of paths){
+  if(url==='/404') continue;
+  const s=read(path);
+  const title=s.match(/<title>([^<]+)<\/title>/)?.[1];
+  const desc=s.match(/<meta name="description" content="([^"]+)"/)?.[1];
+  assert.ok(title&&desc,path);
+  assert.ok(!titles.has(title),path+' duplicate title');
+  assert.ok(!descriptions.has(desc),path+' duplicate description');
+  titles.add(title);descriptions.add(desc);
+  assert.equal([...s.matchAll(/<h1\b/g)].length,1,path);
+  assert.ok(s.includes('rel="canonical" href="https://mescaegypt.com'+url+'"'),path);
+  assert.ok(s.includes('property="og:image" content="https://mescaegypt.com/images/'),path);
+  assert.ok(s.includes('name="twitter:image" content="https://mescaegypt.com/images/'),path);
+ }
+});
+
+test('all site-owned links, anchors and local assets resolve',()=>{
+ for(const [url,path] of paths){
+  const s=read(path);
+  for(const m of s.matchAll(/\b(?:href|src)="([^"]+)"/g)){
+   const value=m[1].replaceAll('&amp;','&');
+   if(!value.startsWith('/')&&!value.startsWith('#'))continue;
+   const target=new URL(value,'https://mescaegypt.com'+url);
+   const resource=paths.get(target.pathname);
+   if(resource){
+    if(target.hash)assert.ok(read(resource).includes('id="'+target.hash.slice(1)+'"'),path+' '+value);
+   }else assert.ok(existsSync(resolve(root,target.pathname.slice(1))),path+' '+value);
+  }
+ }
+});
+
+test('model pages provide technical details, manufacturer sources, specific quote and documentation requests',()=>{
+ const modelRoutes=urls.filter(u=>/^\/(oes|xrf|xrd|xps)\//.test(u));
+ assert.equal(modelRoutes.length,11);
+ for(const url of modelRoutes){
+  const s=read(paths.get(url));
+  assert.match(s,/class="detail-panel technical-specs"/,url);
+  assert.match(s,/class="detail-panel model-faq"/,url);
+  assert.match(s,/href="\/\?interest=[A-Z]+&amp;model=[^"]+#contact"/,url);
+  assert.match(s,/href="mailto:info@mescaegypt.com\?subject=Datasheet%20request%3A/,url);
+  assert.match(s,/href="https:\/\/(?:www\.|documents\.)thermofisher\.com\//,url);
+  const json=[...s.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)].map(m=>JSON.parse(m[1]));
+  const product=json.find(x=>x['@type']==='Product');
+  assert.ok(product&&product.url==='https://mescaegypt.com'+url,url);
+  assert.ok(!product.offers&&!product.aggregateRating,url+' no invented prices or reviews');
+ }
+});
+
+test('technical resources and Arabic overview are discoverable and have appropriate language',()=>{
+ for(const page of ['/resources','/wdxrf-vs-edxrf','/xps-vs-xrd','/instrument-buying-guide','/ar'])assert.ok(paths.has(page),page);
+ const home=read('index.html');
+ assert.ok(home.includes('href="/resources"')&&home.includes('href="/ar"'));
+ const ar=read('ar.html');
+ assert.match(ar,/<html lang="ar">/);
+ assert.match(ar,/<main id="main-content" dir="rtl">/);
+ assert.ok(!ar.includes('hreflang='));
+});
