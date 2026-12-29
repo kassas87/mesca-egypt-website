@@ -54,9 +54,10 @@ test('model pages provide technical details, manufacturer sources, specific quot
   assert.match(s,/href="mailto:info@mescaegypt.com\?subject=Datasheet%20request%3A/,url);
   assert.match(s,/href="https:\/\/(?:www\.|documents\.)thermofisher\.com\//,url);
   const json=[...s.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)].map(m=>JSON.parse(m[1]));
-  const product=json.find(x=>x['@type']==='Product');
-  assert.ok(product&&product.url==='https://mescaegypt.com'+url,url);
-  assert.ok(!product.offers&&!product.aggregateRating,url+' no invented prices or reviews');
+  const page=json.find(x=>x['@type']==='WebPage');
+  assert.ok(page&&page.url==='https://mescaegypt.com'+url,url);
+  assert.ok(page.name&&page.description&&page.image&&page.about?.name,url+' descriptive model page schema');
+  assert.ok(json.some(x=>x['@type']==='BreadcrumbList'),url+' breadcrumb schema');
  }
 });
 
@@ -68,4 +69,17 @@ test('technical resources and Arabic overview are discoverable and have appropri
  assert.match(ar,/<html lang="ar">/);
  assert.match(ar,/<main id="main-content" dir="rtl">/);
  assert.ok(!ar.includes('hreflang='));
+});
+
+test('quotation-only pages do not claim Product rich results or fabricated offers or ratings',()=>{
+ const visit=(obj,path)=>{
+  if(!obj||typeof obj!=='object')return;
+  if(Array.isArray(obj)){for(const value of obj)visit(value,path);return;}
+  const types=[obj['@type']].flat();
+  assert.ok(!types.some(t=>typeof t==='string'&&/(^|[/:#])(Product|ProductModel|Offer|AggregateOffer|Review|AggregateRating)$/.test(t)),path+' unsupported commercial or review schema');
+  for(const value of Object.values(obj))visit(value,path);
+ };
+ for(const [url,path] of paths){
+  for(const match of read(path).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g))visit(JSON.parse(match[1]),url);
+ }
 });
