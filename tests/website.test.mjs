@@ -83,3 +83,21 @@ test('quotation-only pages do not claim Product rich results or fabricated offer
   for(const match of read(path).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g))visit(JSON.parse(match[1]),url);
  }
 });
+
+
+test('OEM configuration qualifiers remain explicit on product summary and detail pages',()=>{
+ const xrf=read('xrf.html'),xps=read('xps.html'),home=read('index.html');
+ assert.match(home,/WDXRF with configurable XRD/);
+ assert.match(xrf,/Optional integrated XRD/);
+ assert.match(read('xrf/arl-x900.html'),/Optional integrated compact XRD/);
+ assert.match(read('xrf/arl-optimx.html'),/Oxygen to uranium with both detectors installed/);
+ assert.match(read('xrf/arl-optimx.html'),/Carbon is available on a dedicated fixed channel/);
+ assert.match(xps,/additional techniques are optional/);
+ assert.match(read('xps/nexsa-g2.html'),/Optional techniques<\/th><td>UPS, ISS, REELS and Raman/);
+ assert.match(xps,/Standard XPS, ISS, REELS and EX06/);
+ assert.match(read('xps/escalab-qxi.html'),/Standard techniques<\/th><td>XPS, ISS and REELS/);
+ assert.match(read('xps/escalab-qxi.html'),/EX06 monatomic source as standard; MAGCIS dual-mode source optional/);
+ assert.match(read('xps/hypulse.html'),/Standard ion profiling<\/th><td>MAGCIS dual-mode ion source/);
+ assert.match(read('xps/hypulse.html'),/Standard techniques<\/th><td>XPS, ISS and REELS/);
+ assert.match(read('xps/hypulse.html'),/Optional technique<\/th><td>UPS/);
+});
