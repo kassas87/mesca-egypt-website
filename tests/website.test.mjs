@@ -102,3 +102,22 @@ test('new OEM products are discoverable and quote actions preselect supported mo
  assert.ok(read('xrd.html').includes('href="/xrd/arl-xtra-pro"'));
  assert.ok(read('process-analyzers.html').includes('href="/process-analyzers/cb-omni-agile"'));
 });
+
+test('homepage displays five technology categories without a separate featured section',()=>{
+ const home=read('index.html');
+ const products=home.split('<section id="products" class="products">')[1].split('</section>')[0];
+ assert.doesNotMatch(home,/featured-instruments|Featured instruments/);
+ const cards=[...products.matchAll(/<article class="product-card">([\s\S]*?)<\/article>/g)].map(m=>m[1]);
+ assert.equal(cards.length,5);
+ for(const [route,model,category] of [
+  ['/xrd/arl-xtra-pro','ARL X’TRA Pro','XRD'],
+  ['/process-analyzers/cb-omni-agile','CB Omni Agile','PROCESS']
+ ]){
+  const found=cards.filter(card=>card.includes('href="'+route+'"'));
+  assert.equal(found.length,1);
+  assert.ok(found[0].includes('>'+category+'</span>'));
+  assert.ok(found[0].includes('>'+model+'</a> <span class="new-model-label">New</span>'));
+ }
+ assert.ok(read('xrd.html').includes('ARL X’TRA Pro</a> <span class="new-model-label">New</span>'));
+ assert.ok(read('process-analyzers.html').includes('CB Omni Agile</a> <span class="new-model-label">New</span>'));
+});
