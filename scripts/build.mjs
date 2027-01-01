@@ -13,8 +13,8 @@ if (stagingFormId && (!/^[a-z0-9]+$/.test(stagingFormId) || stagingFormId === li
   throw new Error('Staging form ID must be separate from the production form.');
 }
 const pages = ['index.html', 'oes.html', 'xrf.html', 'xrd.html', 'xps.html', 'services.html',
-  'applications.html', 'privacy.html', 'resources.html', 'wdxrf-vs-edxrf.html', 'xps-vs-xrd.html', 'instrument-buying-guide.html', 'ar.html', '404.html'];
-for (const dir of ['oes', 'xrf', 'xrd', 'xps']) {
+  'applications.html', 'privacy.html', 'resources.html', 'wdxrf-vs-edxrf.html', 'xps-vs-xrd.html', 'instrument-buying-guide.html', 'ar.html', 'process-analyzers.html', '404.html'];
+for (const dir of ['oes', 'xrf', 'xrd', 'xps', 'process-analyzers']) {
   for (const name of fs.readdirSync(path.join(root, dir))) {
     if (name.endsWith('.html')) pages.push(dir + '/' + name);
   }
@@ -30,7 +30,7 @@ for (const page of pages) {
   }
 }
 // Accept only explicitly intended public paths inside the checkout; avoid following symlinks.
-const allowedPublicPath = /^(?:[a-z0-9-]+\.html|(?:oes|xrf|xrd|xps)\/[a-z0-9-]+\.html|(?:images|assets)\/[a-z0-9-]+\.(?:jpg|png|webp|js|css)|(?:favicon(?:-[0-9]+x[0-9]+)?\.(?:png|ico)|apple-touch-icon\.png|robots\.txt|sitemap\.xml|site\.webmanifest))$/;
+const allowedPublicPath = /^(?:[a-z0-9-]+\.html|(?:oes|xrf|xrd|xps|process-analyzers)\/[a-z0-9-]+\.html|(?:images|assets)\/[a-z0-9-]+\.(?:jpg|png|webp|js|css)|(?:favicon(?:-[0-9]+x[0-9]+)?\.(?:png|ico)|apple-touch-icon\.png|robots\.txt|sitemap\.xml|site\.webmanifest))$/;
 const invalid = [...required].filter(rel => !allowedPublicPath.test(rel));
 if (invalid.length) {
   console.error('Invalid public asset paths: ' + invalid.join(', '));
@@ -71,3 +71,4 @@ for (const rel of required) {
   }
 }
 console.log('Built ' + pages.length + ' HTML pages and ' + (required.size - pages.length) + ' public assets into dist/.');
+
