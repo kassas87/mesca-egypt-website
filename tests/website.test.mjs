@@ -44,8 +44,8 @@ test('all site-owned links, anchors and local assets resolve',()=>{
 });
 
 test('model pages provide technical details, manufacturer sources, specific quote and documentation requests',()=>{
- const modelRoutes=urls.filter(u=>/^\/(oes|xrf|xrd|xps)\//.test(u));
- assert.equal(modelRoutes.length,11);
+ const modelRoutes=urls.filter(u=>/^\/(oes|xrf|xrd|xps|process-analyzers)\//.test(u));
+ assert.equal(modelRoutes.length,13);
  for(const url of modelRoutes){
   const s=read(paths.get(url));
   assert.match(s,/class="detail-panel technical-specs"/,url);
@@ -82,4 +82,23 @@ test('quotation-only pages do not claim Product rich results or fabricated offer
  for(const [url,path] of paths){
   for(const match of read(path).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g))visit(JSON.parse(match[1]),url);
  }
+});
+
+
+test('new OEM products are discoverable and quote actions preselect supported models',()=>{
+ const home=read('index.html'),contact=read('assets/contact.js');
+ for (const [route,model,interest,image] of [
+  ['/xrd/arl-xtra-pro','ARL X’TRA Pro','XRD','arl-xtra-pro.webp'],
+  ['/process-analyzers/cb-omni-agile','CB Omni Agile','PROCESS','cb-omni-agile.webp']
+ ]) {
+  const page=read(paths.get(route));
+  assert.ok(home.includes('href="'+route+'"'));
+  assert.ok(page.includes('/?interest='+interest+'&amp;model='+encodeURIComponent(model)+'#contact'));
+  assert.ok(home.includes('value="'+interest+'"'));
+  assert.ok(contact.includes("'"+model+"'"));
+  assert.ok(existsSync(resolve(root,'images/'+image)));
+  assert.ok(page.includes('thermofisher.com/'));
+ }
+ assert.ok(read('xrd.html').includes('href="/xrd/arl-xtra-pro"'));
+ assert.ok(read('process-analyzers.html').includes('href="/process-analyzers/cb-omni-agile"'));
 });

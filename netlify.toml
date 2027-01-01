@@ -122,6 +122,21 @@
   to = "/#contact"
   status = 301
 
+[[redirects]]
+  from = "/xrd/arl-xtra-pro"
+  to = "/xrd/arl-xtra-pro.html"
+  status = 200
+
+[[redirects]]
+  from = "/process-analyzers"
+  to = "/process-analyzers.html"
+  status = 200
+
+[[redirects]]
+  from = "/process-analyzers/cb-omni-agile"
+  to = "/process-analyzers/cb-omni-agile.html"
+  status = 200
+
 # Site-wide abuse throttling; preserve specific route rewrites above this rule.
 # Per-client IP and hostname (supported on all Netlify plans).
 [[redirects]]
@@ -148,3 +163,4 @@
   for = "/sitemap.xml"
   [headers.values]
     Content-Type = "application/xml"
+

@@ -11,7 +11,8 @@
   const allowedModels = {
     OES: ['ARL iSpark Plus', 'ARL easySpark'],
     XRF: ['ARL PERFORM’X', 'ARL X900', 'ARL OPTIM’X', 'ARL QUANT’X'],
-    XRD: ['ARL X’TRA Companion'],
+    XRD: ['ARL X’TRA Companion', 'ARL X’TRA Pro'],
+    PROCESS: ['CB Omni Agile'],
     XPS: ['Nexsa G2', 'ESCALAB QXi', 'K-Alpha', 'Hypulse']
   };
   const params = new URLSearchParams(window.location.search);
@@ -125,3 +126,4 @@
     }
   });
 })();
+
