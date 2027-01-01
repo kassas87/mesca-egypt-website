@@ -3,8 +3,6 @@
   const form = document.getElementById('contact-form');
   if (!form) return;
   const button = document.getElementById('form-submit-btn');
-  const success = document.getElementById('form-success');
-  const error = document.getElementById('form-error');
   const interest = document.getElementById('interest');
   const model = document.getElementById('model');
   const modelLabel = document.getElementById('quote-model');
@@ -31,97 +29,77 @@
     }
   }
   interest.addEventListener('change', clearModel);
-  const widget = document.getElementById('turnstile-widget');
   const verificationStatus = document.getElementById('verification-status');
-  const mode = form.dataset.submissions;
-  const canSubmit = mode === 'production' || mode === 'test';
-  const isTest = mode === 'test';
+  const isTest = form.dataset.submissions === 'test';
+  const canSubmit = isTest || form.dataset.submissions === 'production';
+  const files = [document.getElementById('attachment'), document.getElementById('attachment-2')];
+  const fileError = document.getElementById('attachment-error');
+  const maxTotalBytes = 6 * 1024 * 1024;
+  const acceptedExtensions = /\.(pdf|docx|xlsx|pptx|csv|txt|jpe?g|png)$/i;
   let pending = false;
-  let verificationToken = '';
-  let widgetId;
-
-  function updateButton() {
-    button.disabled = pending || !canSubmit || !verificationToken;
-    button.textContent = pending ? 'Sending…' : isTest ? 'Send Test Message' : 'Send Message';
+  function resetButton() {
+    pending = false;
+    button.disabled = !canSubmit;
+    button.textContent = isTest ? 'Send Test Message' : 'Send Message';
+    form.removeAttribute('aria-busy');
   }
-  function setVerification(token, message) {
-    verificationToken = typeof token === 'string' ? token : '';
-    verificationStatus.textContent = message;
-    updateButton();
-  }
-  function resetVerification() {
-    setVerification('', 'Refreshing security verification…');
-    if (widgetId !== undefined && window.turnstile) {
-      try { window.turnstile.reset(widgetId); }
-      catch { setVerification('', 'Security verification unavailable. Please reload or email us.'); }
+  if (isTest) document.getElementById('test-form-notice').hidden = false;
+  function validateAttachments() {
+    let bytes = 0;
+    let message = '';
+    for (const input of files) {
+      input.setCustomValidity('');
+      const file = input.files[0];
+      if (!file) continue;
+      bytes += file.size;
+      if (!acceptedExtensions.test(file.name) || file.size === 0) {
+        message = 'Please select a non-empty PDF, Office document, CSV, TXT, JPG or PNG file.';
+        input.setCustomValidity(message);
+      }
     }
+    if (bytes > maxTotalBytes) {
+      message = 'The combined attachment size must be 6 MB or less.';
+      const selected = files.find(input => input.files.length);
+      if (selected) selected.setCustomValidity(message);
+    }
+    fileError.textContent = message;
+    fileError.hidden = !message;
+    return !message;
   }
-  updateButton();
-  // Only the public widget key is in the browser. Formspree must verify tokens server-side.
-  if (mode !== 'production') document.getElementById('test-form-notice').hidden = false;
-  try {
-    if (!window.turnstile || !widget.dataset.sitekey) throw new Error('Verification unavailable');
-    widgetId = window.turnstile.render(widget, {
-      sitekey: widget.dataset.sitekey,
-      action: 'contact',
-      size: widget.clientWidth < 300 ? 'compact' : 'flexible',
-      'response-field': false,
-      'refresh-expired': 'auto',
-      'refresh-timeout': 'auto',
-      callback(token) {
-        setVerification(token, canSubmit ? 'Security verification complete.' : 'Verification complete. Test submissions are not configured.');
-      },
-      'expired-callback'() { setVerification('', 'Refreshing expired security verification…'); },
-      'timeout-callback'() { setVerification('', 'Security verification timed out. Please complete the new check.'); },
-      'error-callback'() { setVerification('', 'Security verification could not be completed. Please reload or email us.'); },
-      'unsupported-callback'() { setVerification('', 'This browser does not support verification. Please email us instead.'); }
+  for (const input of files) {
+    const clear = form.querySelector('[data-clear-file="' + input.id + '"]');
+    input.addEventListener('change', () => {
+      clear.hidden = !input.files.length;
+      validateAttachments();
     });
-  } catch {
-    setVerification('', 'Security verification unavailable. Please reload or email us.');
+    clear.addEventListener('click', () => {
+      input.value = '';
+      clear.hidden = true;
+      validateAttachments();
+      input.focus();
+    });
   }
-
-  function show(element) {
-    element.hidden = false;
-    element.focus({preventScroll: false});
-  }
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    if (!canSubmit || pending || !verificationToken || !form.reportValidity()) return;
-    // The client prevents accidental unverified sends; the provider must enforce verification.
-    const submissionToken = verificationToken;
-    pending = true;
-    updateButton();
-    form.setAttribute('aria-busy', 'true');
-    success.hidden = true;
-    error.hidden = true;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
-    try {
-      const data = new FormData(form);
-      data.set('cf-turnstile-response', submissionToken);
-      data.set('_replyto', form.elements.email.value);
-      data.set('_subject', isTest ? '[SECURITY TEST] MESCA Egypt test submission' : 'New Contact Form Submission - MESCA Egypt');
-      const response = await fetch(form.action, {
-        method: 'POST',
-        body: data,
-        headers: {Accept: 'application/json'},
-        signal: controller.signal
-      });
-      if (!response.ok) throw new Error('Submission was not accepted');
-      const result = await response.json();
-      if (result.ok !== true) throw new Error('Submission not confirmed');
-      form.reset();
-      clearModel();
-      show(success);
-    } catch {
-      // Do not expose provider errors, verification tokens or customer data.
-      show(error);
-    } finally {
-      clearTimeout(timeout);
-      pending = false;
-      // Turnstile tokens are short-lived and single-use, even after a failed request.
-      resetVerification();
-      form.removeAttribute('aria-busy');
+  resetButton();
+  window.addEventListener('pageshow', resetButton);
+  form.addEventListener('submit', event => {
+    if (!canSubmit || pending || !validateAttachments() || !form.reportValidity()) {
+      event.preventDefault();
+      form.reportValidity();
+      return;
     }
+    // Netlify enforces reCAPTCHA and the honeypot on its servers. This check is only for user feedback.
+    const token = form.querySelector('[name="g-recaptcha-response"]');
+    if (!token || !token.value.trim()) {
+      event.preventDefault();
+      verificationStatus.textContent = 'Please complete the security verification. If it is unavailable, email MESCA directly.';
+      verificationStatus.setAttribute('tabindex', '-1');
+      verificationStatus.focus();
+      return;
+    }
+    pending = true;
+    button.disabled = true;
+    button.textContent = 'Sending…';
+    form.setAttribute('aria-busy', 'true');
+    // Native multipart POST transfers files and the CAPTCHA token together. Netlify redirects to the receipt only after processing.
   });
 })();
