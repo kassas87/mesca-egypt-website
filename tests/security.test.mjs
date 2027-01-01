@@ -8,7 +8,7 @@ const root=resolve(fileURLToPath(new URL('..',import.meta.url)));
 const read=f=>readFileSync(join(root,f),'utf8');
 const config=read('netlify.toml');
 const pages=['index.html','oes.html','xrf.html','xrd.html','xps.html',
- 'services.html','applications.html','privacy.html','resources.html','wdxrf-vs-edxrf.html','xps-vs-xrd.html','instrument-buying-guide.html','ar.html','404.html',
+ 'services.html','applications.html','privacy.html','resources.html','wdxrf-vs-edxrf.html','xps-vs-xrd.html','instrument-buying-guide.html','ar.html','404.html','contact-sent.html',
  ...['oes','xrf','xrd','xps'].flatMap(dir=>readdirSync(join(root,dir)).filter(n=>n.endsWith('.html')).map(n=>dir+'/'+n))];
 
 test('restrictive browser security headers on all paths',()=>{
@@ -22,17 +22,17 @@ test('restrictive browser security headers on all paths',()=>{
  assert.ok(policy);
  const directives=Object.fromEntries(policy.split(';').map(x=>x.trim().split(/\s+/,2)));
  assert.equal(directives['default-src'],"'self'");
- assert.equal(policy.match(/(?:^|;\s*)script-src\s+([^;]+)/)?.[1],"'self' https://challenges.cloudflare.com");
- assert.equal(policy.match(/(?:^|;\s*)frame-src\s+([^;]+)/)?.[1],"https://challenges.cloudflare.com");
+ assert.equal(policy.match(/(?:^|;\s*)script-src\s+([^;]+)/)?.[1],"'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/");
+ assert.equal(policy.match(/(?:^|;\s*)frame-src\s+([^;]+)/)?.[1],"https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/");
  assert.equal(policy.match(/(?:^|;\s*)object-src\s+([^;]+)/)?.[1],"'none'");
  assert.equal(policy.match(/(?:^|;\s*)frame-ancestors\s+([^;]+)/)?.[1],"'none'");
  assert.equal(policy.match(/(?:^|;\s*)base-uri\s+([^;]+)/)?.[1],"'self'");
- assert.equal(policy.match(/(?:^|;\s*)connect-src\s+([^;]+)/)?.[1],"'self' https://formspree.io");
- assert.equal(policy.match(/(?:^|;\s*)form-action\s+([^;]+)/)?.[1],"'self' https://formspree.io");
+ assert.equal(policy.match(/(?:^|;\s*)connect-src\s+([^;]+)/)?.[1],"'self' https://www.google.com/recaptcha/");
+ assert.equal(policy.match(/(?:^|;\s*)form-action\s+([^;]+)/)?.[1],"'self'");
  assert.match(policy,/upgrade-insecure-requests/);
 });
 
-test('all pages use first-party scripts or the exact approved Turnstile script and safe external links',()=>{
+test('all source pages use first-party scripts and safe external links',()=>{
  for (const f of pages) {
   const source=read(f);
   for (const m of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
@@ -40,9 +40,7 @@ test('all pages use first-party scripts or the exact approved Turnstile script a
     assert.doesNotThrow(()=>JSON.parse(m[2]),f+': JSON-LD');
    } else {
     const src=m[1].match(/src=["']([^"']+)["']/i)?.[1];
-    if (f==='index.html' && src==='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit') {
-      assert.match(m[1],/\bdefer\b/);
-    } else assert.match(src??'',/^\/assets\/[a-z0-9-]+\.js$/,f+': executable script source');
+    assert.match(src??'',/^\/assets\/[a-z0-9-]+\.js$/,f+': executable script source');
     assert.equal(m[2].trim(),'');
    }
   }
@@ -56,14 +54,14 @@ test('all pages use first-party scripts or the exact approved Turnstile script a
 
 test('contact entry point is fixed; no code injection sinks or browser-side credentials',()=>{
  const form=read('index.html');
- assert.match(form,/<form[^>]*action="https:\/\/formspree\.io\/f\/[a-z0-9]+"[^>]*method="POST"/i);
- assert.match(form,/name="_gotcha"[^>]*hidden/);
- assert.match(form,/id="turnstile-widget" data-sitekey="0x4[A-Za-z0-9_-]+"/);
- assert.match(form,/id="form-submit-btn" disabled/);
- assert.match(read('assets/contact.js'),/data\.set\('cf-turnstile-response', submissionToken\)/);
+ assert.match(form,/<form[^>]*name="mesca-contact"[^>]*action="\/contact-sent\.html"[^>]*method="POST"[^>]*enctype="multipart\/form-data"[^>]*data-netlify="true"[^>]*netlify-honeypot="bot-field"[^>]*data-netlify-recaptcha="true"/i);
+ assert.match(form,/<div data-netlify-recaptcha="true"><\/div>/);
+ assert.match(form,/name="bot-field"[^>]*tabindex="-1"/);
+ assert.match(read('assets/contact.js'),/\[name="g-recaptcha-response"\]/);
  assert.match(read('scripts/build.mjs'),/const production = process\.env\.CONTEXT === 'production'/);
- assert.match(read('scripts/build.mjs'),/stagingFormId === liveFormId/);
- assert.match(read('scripts/build.mjs'),/const mode = stagingFormId \? 'test' : 'disabled'/);
+ assert.match(read('scripts/build.mjs'),/stagingFormName === liveFormName/);
+ assert.match(read('scripts/build.mjs'),/const stagingFormName = 'mesca-contact-preview'/);
+ assert.doesNotMatch(form,/formspree\.io|challenges\.cloudflare\.com/);
  for (const f of ['assets/contact.js','assets/site.js']) {
   const source=read(f);
   assert.doesNotMatch(source,/\b(?:innerHTML|outerHTML|insertAdjacentHTML|eval)\b|new\s+Function\b|document\.write\b/);

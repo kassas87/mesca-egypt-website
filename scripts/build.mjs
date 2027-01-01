@@ -5,15 +5,13 @@ import {fileURLToPath} from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const allowMissing = process.argv.includes('--check-only');
-// A review deploy must never send submissions to MESCA's live form.
+// Separate form names keep preview submissions distinct from production in Netlify.
 const production = process.env.CONTEXT === 'production';
-const stagingFormId = 'mljnayal'; // Public Formspree staging form ID, not a CAPTCHA secret.
-const liveFormId = 'xlgkwojq';
-if (stagingFormId && (!/^[a-z0-9]+$/.test(stagingFormId) || stagingFormId === liveFormId)) {
-  throw new Error('Staging form ID must be separate from the production form.');
-}
+const liveFormName = 'mesca-contact';
+const stagingFormName = 'mesca-contact-preview';
+if (stagingFormName === liveFormName) throw new Error('Preview form must be separate.');
 const pages = ['index.html', 'oes.html', 'xrf.html', 'xrd.html', 'xps.html', 'services.html',
-  'applications.html', 'privacy.html', 'resources.html', 'wdxrf-vs-edxrf.html', 'xps-vs-xrd.html', 'instrument-buying-guide.html', 'ar.html', '404.html'];
+  'applications.html', 'privacy.html', 'resources.html', 'wdxrf-vs-edxrf.html', 'xps-vs-xrd.html', 'instrument-buying-guide.html', 'ar.html', '404.html', 'contact-sent.html'];
 for (const dir of ['oes', 'xrf', 'xrd', 'xps']) {
   for (const name of fs.readdirSync(path.join(root, dir))) {
     if (name.endsWith('.html')) pages.push(dir + '/' + name);
@@ -58,13 +56,15 @@ for (const rel of required) {
   fs.mkdirSync(path.dirname(destination), {recursive: true});
   if (rel === 'index.html' && !production) {
     let html = fs.readFileSync(path.join(root, rel), 'utf8');
-    const action = stagingFormId ? 'https://formspree.io/f/' + stagingFormId : '/#contact';
-    const mode = stagingFormId ? 'test' : 'disabled';
-    const source = 'action="https://formspree.io/f/' + liveFormId + '" method="POST" data-submissions="production"';
-    if (!html.includes(source)) throw new Error('Unexpected production contact form markup.');
-    html = html.replace(source, 'action="' + action + '" method="POST" data-submissions="' + mode + '"');
+    const source = 'name="' + liveFormName + '"';
+    if (!html.includes(source) || !html.includes('data-submissions="production"')) throw new Error('Unexpected production contact form markup.');
+    html = html.replace(source, 'name="' + stagingFormName + '"');
+    html = html.replace('data-submissions="production"', 'data-submissions="test"');
     html = html.replace('id="test-form-notice" hidden', 'id="test-form-notice"');
-    html = html.replace('Thank you for contacting MESCA Egypt. Your inquiry was accepted by our contact form provider. Our team will get back to you as soon as possible.', 'Test submission accepted by the staging form. No production inquiry was submitted.');
+    html = html.replace('id="form-submit-btn">Send Message', 'id="form-submit-btn">Send Test Message');
+    fs.writeFileSync(destination, html);
+  } else if (rel === 'contact-sent.html' && !production) {
+    const html = fs.readFileSync(path.join(root, rel), 'utf8').replace('Your inquiry has been submitted. Our team will review it and get back to you as soon as possible.', 'Test inquiry submitted to the preview form. No production inquiry was submitted.');
     fs.writeFileSync(destination, html);
   } else {
     fs.copyFileSync(path.join(root, rel), destination);
