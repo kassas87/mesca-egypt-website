@@ -121,3 +121,78 @@ test('homepage displays five technology categories without a separate featured s
  assert.ok(read('xrd.html').includes('ARL X’TRA Pro</a> <span class="new-model-label">New</span>'));
  assert.ok(read('process-analyzers.html').includes('CB Omni Agile</a> <span class="new-model-label">New</span>'));
 });
+
+test('industry landing pages are indexable, discoverable, sourced and link to relevant model pages',()=>{
+ const home=read('index.html'), hub=read('applications.html'), css=read('assets/website-enhancements.css');
+ const routes=[
+  ['/industries/cement',['/xrf/arl-x900','/xrd/arl-xtra-pro','/process-analyzers/cb-omni-agile']],
+  ['/industries/steel-metals',['/oes/arl-ispark-plus','/oes/arl-easyspark','/xrf/arl-performx']],
+  ['/industries/mining-minerals',['/xrf/arl-optimx','/xrf/arl-quantx','/xrd/arl-xtra-pro']],
+  ['/industries/universities-research',['/xps/nexsa-g2','/xps/k-alpha','/xrd/arl-xtra-companion']],
+  ['/industries/oil-gas',['/xrf/arl-optimx','/xrf/arl-performx']],
+  ['/industries/pharmaceuticals',['/xrd/arl-xtra-companion','/xrf/arl-quantx','/xps/nexsa-g2']]
+ ];
+ assert.equal((home.match(/class="industry-card"/g)||[]).length,routes.length);
+ assert.equal((home.match(/class="industry-card"[^>]*>.*?class="industry-link"/g)||[]).length,routes.length);
+ assert.equal((hub.match(/class="industry-directory-card"/g)||[]).length,routes.length);
+ for(const [url,models] of routes){
+  assert.ok(paths.has(url),url);
+  for(const page of [home,hub])assert.ok(page.includes('href="'+url+'"'),url+' missing in industry navigation');
+  const s=read(paths.get(url));
+  assert.match(s,/<meta name="robots" content="index, follow">/);
+  assert.match(s,/href="\/#contact" class="btn-primary"/);
+  assert.match(s,/href="https:\/\/(?:www\.|documents\.)thermofisher\.com\//);
+  assert.equal((s.match(/class="industry-instrument"/g)||[]).length,models.length);
+  for(const model of models){
+   assert.ok(s.includes('href="'+model+'"'),url+' missing '+model);
+   assert.ok(read(paths.get(model)).includes('href="'+url+'"'),model+' missing '+url);
+  }
+  const json=[...s.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)].map(m=>JSON.parse(m[1]));
+  assert.ok(json.some(x=>x['@type']==='BreadcrumbList'&&x.itemListElement.at(-1).item==='https://mescaegypt.com'+url));
+  assert.ok(json.some(x=>x['@type']==='WebPage'&&x.url==='https://mescaegypt.com'+url));
+ }
+ assert.match(css,/\.industry-directory-grid,\.industry-instrument-grid,\.industry-workflow\s*\{\s*grid-template-columns:\s*minmax\(0,1fr\)/);
+});
+
+test('below-the-fold images defer loading, while primary logo remains eagerly available',()=>{
+ for(const [url,path] of paths){
+  if(url==='/404')continue;
+  const s=read(path);
+  assert.match(s,/<div class="footer-brand">\s*<img loading="lazy"/);
+  assert.doesNotMatch(s,/<a href="\/" class="logo"[^>]*>\s*<img[^>]*loading="lazy"/);
+ }
+});
+
+test('optimized WebP photos retain original JPEG fallback and are smaller',()=>{
+ for(const name of ['arl-performx','k-alpha','baisch-lab-1','baisch-lab-2','baisch-lab-3','baisch-lab-4']){
+  const original=readFileSync(resolve(root,'images/'+name+'.jpg'));
+  const optimized=readFileSync(resolve(root,'images/'+name+'.webp'));
+  assert.ok(optimized.length<original.length,name);
+  assert.equal(optimized.subarray(0,4).toString(),'RIFF');
+  assert.equal(optimized.subarray(8,12).toString(),'WEBP');
+  const pages=[...paths.values()].map(read);
+  assert.ok(pages.some(x=>x.includes('<source srcset="/images/'+name+'.webp" type="image/webp"><img src="/images/'+name+'.jpg"')),name);
+ }
+});
+
+test('external technical references use only official Thermo Fisher domains',()=>{
+ // These are operational links, not technical references or manufacturer citations.
+ const operational=new Map([
+  ['https://goo.gl/maps/HVnRkRMfawoCNWQP6',null],
+  ['https://baischegypt.com','/'],
+  ['https://wa.me/201222290737','/'],
+  ['https://formspree.io/legal/privacy-policy/','/privacy'],
+  ['https://www.cloudflare.com/privacypolicy/','/privacy']
+ ]);
+ for(const [route,path] of paths){
+  const source=read(path);
+  for(const match of source.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["']/gi)){
+   const href=match[1].replaceAll('&amp;','&');
+   if(!/^https?:\/\/|^\/\//i.test(href))continue;
+   const url=new URL(href,'https://mescaegypt.com');
+   if(url.hostname==='mescaegypt.com' || url.hostname==='thermofisher.com'||url.hostname.endsWith('.thermofisher.com'))continue;
+   const allowed=operational.has(href)&&(operational.get(href)===null||operational.get(href)===route);
+   assert.ok(allowed,route+' has a non-Thermo Fisher external reference: '+href);
+  }
+ }
+});

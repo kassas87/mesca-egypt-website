@@ -14,7 +14,7 @@ if (stagingFormId && (!/^[a-z0-9]+$/.test(stagingFormId) || stagingFormId === li
 }
 const pages = ['index.html', 'oes.html', 'xrf.html', 'xrd.html', 'xps.html', 'services.html',
   'applications.html', 'privacy.html', 'resources.html', 'wdxrf-vs-edxrf.html', 'xps-vs-xrd.html', 'instrument-buying-guide.html', 'ar.html', 'process-analyzers.html', '404.html'];
-for (const dir of ['oes', 'xrf', 'xrd', 'xps', 'process-analyzers']) {
+for (const dir of ['oes', 'xrf', 'xrd', 'xps', 'process-analyzers', 'industries']) {
   for (const name of fs.readdirSync(path.join(root, dir))) {
     if (name.endsWith('.html')) pages.push(dir + '/' + name);
   }
@@ -25,12 +25,12 @@ const required = new Set([...pages, 'robots.txt', 'sitemap.xml', 'site.webmanife
 for (const page of pages) {
   const source = fs.readFileSync(path.join(root, page), 'utf8');
   // Require images, social images, script and icon assets actually referenced by HTML.
-  for (const match of source.matchAll(/(?:src|href|content)="(?:https:\/\/mescaegypt\.com)?\/(images\/[^"?#]+|assets\/[^"?#]+|favicon[^"?#]+|apple-touch-icon[^"?#]+|site\.webmanifest)"/g)) {
+  for (const match of source.matchAll(/(?:src|srcset|href|content)="(?:https:\/\/mescaegypt\.com)?\/(images\/[^"?#]+|assets\/[^"?#]+|favicon[^"?#]+|apple-touch-icon[^"?#]+|site\.webmanifest)"/g)) {
     required.add(match[1]);
   }
 }
 // Accept only explicitly intended public paths inside the checkout; avoid following symlinks.
-const allowedPublicPath = /^(?:[a-z0-9-]+\.html|(?:oes|xrf|xrd|xps|process-analyzers)\/[a-z0-9-]+\.html|(?:images|assets)\/[a-z0-9-]+\.(?:jpg|png|webp|js|css)|(?:favicon(?:-[0-9]+x[0-9]+)?\.(?:png|ico)|apple-touch-icon\.png|robots\.txt|sitemap\.xml|site\.webmanifest))$/;
+const allowedPublicPath = /^(?:[a-z0-9-]+\.html|(?:oes|xrf|xrd|xps|process-analyzers|industries)\/[a-z0-9-]+\.html|(?:images|assets)\/[a-z0-9-]+\.(?:jpg|png|webp|js|css)|(?:favicon(?:-[0-9]+x[0-9]+)?\.(?:png|ico)|apple-touch-icon\.png|robots\.txt|sitemap\.xml|site\.webmanifest))$/;
 const invalid = [...required].filter(rel => !allowedPublicPath.test(rel));
 if (invalid.length) {
   console.error('Invalid public asset paths: ' + invalid.join(', '));
