@@ -130,7 +130,7 @@ test('industry landing pages are indexable, discoverable, sourced and link to re
   ['/industries/mining-minerals',['/xrf/arl-optimx','/xrf/arl-quantx','/xrd/arl-xtra-pro']],
   ['/industries/universities-research',['/xps/nexsa-g2','/xps/k-alpha','/xrd/arl-xtra-companion']],
   ['/industries/oil-gas',['/xrf/arl-optimx','/xrf/arl-performx']],
-  ['/industries/pharmaceuticals',['/xrd/arl-xtra-companion','/xps/nexsa-g2']]
+  ['/industries/pharmaceuticals',['/xrd/arl-xtra-companion','/xrf/arl-quantx','/xps/nexsa-g2']]
  ];
  assert.equal((home.match(/class="industry-card"/g)||[]).length,routes.length);
  assert.equal((home.match(/class="industry-card"[^>]*>.*?class="industry-link"/g)||[]).length,routes.length);
