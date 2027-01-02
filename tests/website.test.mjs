@@ -174,3 +174,25 @@ test('optimized WebP photos retain original JPEG fallback and are smaller',()=>{
   assert.ok(pages.some(x=>x.includes('<source srcset="/images/'+name+'.webp" type="image/webp"><img src="/images/'+name+'.jpg"')),name);
  }
 });
+
+test('external technical references use only official Thermo Fisher domains',()=>{
+ // These are operational links, not technical references or manufacturer citations.
+ const operational=new Map([
+  ['https://goo.gl/maps/HVnRkRMfawoCNWQP6',null],
+  ['https://baischegypt.com','/'],
+  ['https://wa.me/201222290737','/'],
+  ['https://formspree.io/legal/privacy-policy/','/privacy'],
+  ['https://www.cloudflare.com/privacypolicy/','/privacy']
+ ]);
+ for(const [route,path] of paths){
+  const source=read(path);
+  for(const match of source.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["']/gi)){
+   const href=match[1].replaceAll('&amp;','&');
+   if(!/^https?:\/\/|^\/\//i.test(href))continue;
+   const url=new URL(href,'https://mescaegypt.com');
+   if(url.hostname==='mescaegypt.com' || url.hostname==='thermofisher.com'||url.hostname.endsWith('.thermofisher.com'))continue;
+   const allowed=operational.has(href)&&(operational.get(href)===null||operational.get(href)===route);
+   assert.ok(allowed,route+' has a non-Thermo Fisher external reference: '+href);
+  }
+ }
+});
