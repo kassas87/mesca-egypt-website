@@ -157,6 +157,16 @@
   to = "/industries/universities-research.html"
   status = 200
 
+[[redirects]]
+  from = "/industries/oil-gas"
+  to = "/industries/oil-gas.html"
+  status = 200
+
+[[redirects]]
+  from = "/industries/pharmaceuticals"
+  to = "/industries/pharmaceuticals.html"
+  status = 200
+
 # Site-wide abuse throttling; preserve specific route rewrites above this rule.
 # Per-client IP and hostname (supported on all Netlify plans).
 [[redirects]]

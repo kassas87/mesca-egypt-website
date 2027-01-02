@@ -74,7 +74,7 @@ test('contact entry point is fixed; no code injection sinks or browser-side cred
 test('canonical pages, sitemap and clean routes remain consistent',()=>{
  const urls=[...read('sitemap.xml').matchAll(/<loc>https:\/\/mescaegypt\.com([^<]*)<\/loc>/g)].map(x=>x[1]||'/');
  const routes=[...config.matchAll(/from = "([^"]+)"\s+to = "([^"]+)"\s+status = 200/g)].map(x=>[x[1],x[2].slice(1)]);
- assert.equal(urls.length,31);
+ assert.equal(urls.length,33);
  assert.equal(new Set(urls).size,urls.length);
  assert.deepEqual(new Set(urls),new Set(['/ ',...routes.map(x=>x[0])].map(x=>x.trim())));
  for (const [url,file] of [['/','index.html'],...routes]) {

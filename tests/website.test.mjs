@@ -128,8 +128,13 @@ test('industry landing pages are indexable, discoverable, sourced and link to re
   ['/industries/cement',['/xrf/arl-x900','/xrd/arl-xtra-pro','/process-analyzers/cb-omni-agile']],
   ['/industries/steel-metals',['/oes/arl-ispark-plus','/oes/arl-easyspark','/xrf/arl-performx']],
   ['/industries/mining-minerals',['/xrf/arl-optimx','/xrf/arl-quantx','/xrd/arl-xtra-pro']],
-  ['/industries/universities-research',['/xps/nexsa-g2','/xps/k-alpha','/xrd/arl-xtra-companion']]
+  ['/industries/universities-research',['/xps/nexsa-g2','/xps/k-alpha','/xrd/arl-xtra-companion']],
+  ['/industries/oil-gas',['/xrf/arl-optimx','/xrf/arl-performx']],
+  ['/industries/pharmaceuticals',['/xrd/arl-xtra-companion','/xps/nexsa-g2']]
  ];
+ assert.equal((home.match(/class="industry-card"/g)||[]).length,routes.length);
+ assert.equal((home.match(/class="industry-card"[^>]*>.*?class="industry-link"/g)||[]).length,routes.length);
+ assert.equal((hub.match(/class="industry-directory-card"/g)||[]).length,routes.length);
  for(const [url,models] of routes){
   assert.ok(paths.has(url),url);
   for(const page of [home,hub])assert.ok(page.includes('href="'+url+'"'),url+' missing in industry navigation');
@@ -137,7 +142,7 @@ test('industry landing pages are indexable, discoverable, sourced and link to re
   assert.match(s,/<meta name="robots" content="index, follow">/);
   assert.match(s,/href="\/#contact" class="btn-primary"/);
   assert.match(s,/href="https:\/\/(?:www\.|documents\.)thermofisher\.com\//);
-  assert.equal((s.match(/class="industry-instrument"/g)||[]).length,3);
+  assert.equal((s.match(/class="industry-instrument"/g)||[]).length,models.length);
   for(const model of models){
    assert.ok(s.includes('href="'+model+'"'),url+' missing '+model);
    assert.ok(read(paths.get(model)).includes('href="'+url+'"'),model+' missing '+url);

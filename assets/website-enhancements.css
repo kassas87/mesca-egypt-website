@@ -96,6 +96,7 @@ main[dir="rtl"] .detail-wrap p { text-align: start; }
 .industry-workflow article p { margin: 0; }
 .industry-products { margin: 35px 0; scroll-margin-top: 12px; }
 .industry-instrument-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.industry-instrument-grid.industry-instrument-grid-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .industry-instrument { display: flex; flex-direction: column; }
 .industry-photo { height: 190px; display: flex; align-items: center; justify-content: center; padding: 18px; background: #f8fafc; }
 .industry-photo img { width: 100%; height: 100%; object-fit: contain; }
@@ -107,6 +108,7 @@ main[dir="rtl"] .detail-wrap p { text-align: start; }
 .industry-related-links a { color: #005f8a; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 @media(max-width: 768px) {
   .industry-directory-grid,.industry-instrument-grid,.industry-workflow { grid-template-columns: minmax(0,1fr); }
+  .industry-instrument-grid.industry-instrument-grid-two { grid-template-columns: minmax(0,1fr); }
   .industry-directory-card { padding: 20px; }
   .industry-related { width: calc(100% - 36px); padding: 18px; }
   .detail-wrap .industry-related { width: 100%; }
